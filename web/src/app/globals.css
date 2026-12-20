@@ -1,7 +1,34 @@
 @import "tailwindcss";
 
+  :root {
+  --widget-bg: #f7e4e8;
+  --widget-heading: #814b5d;
+  --widget-title: #623a48;
+  --widget-muted: #a76c80;
+  --widget-progress: #ce8fa4;
+  --widget-cover: #efd0da;
+  --widget-track: #e6c1cd;
+  --widget-card: #fff0f3;
+}
+
 body {
   margin: 0;
   background: transparent;
   font-family: Arial, Helvetica, sans-serif;
+}
+
+@keyframes readerFade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reader-fade {
+  animation: readerFade 0.4s ease-out;
 }

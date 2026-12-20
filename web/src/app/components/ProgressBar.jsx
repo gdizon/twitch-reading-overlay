@@ -9,19 +9,17 @@ export default function ProgressBar({ current, total }) {
   );
 
   return (
-    <div className="w-full">
-      <div className="mb-1 flex justify-end">
-        <span className="text-xs text-stone-500">
-          {percentage}%
-        </span>
-      </div>
-
-      <div className="h-2 w-full overflow-hidden rounded-full bg-stone-200">
+    <div className="mt-1 flex items-center gap-2">
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--widget-track)]">
         <div
-          className="h-full rounded-full bg-[#859477] transition-all duration-500"
+          className="h-full rounded-full bg-[var(--widget-progress)] transition-all duration-500"
           style={{ width: `${percentage}%` }}
         />
       </div>
+
+      <span className="text-[10px] text-[var(--widget-muted)]">
+        {percentage}%
+      </span>
     </div>
   );
 }

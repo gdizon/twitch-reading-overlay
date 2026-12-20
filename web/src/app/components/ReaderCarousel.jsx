@@ -1,0 +1,48 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import ReaderCard from "./ReaderCard";
+
+export default function ReaderCarousel({
+  readers,
+  interval = 5000,
+}) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  const readerCount = readers.length;
+
+  useEffect(() => {
+    if (readerCount <= 1) return;
+
+    const timer = setInterval(() => {
+      setCurrentIndex(
+        (previousIndex) => (previousIndex + 1) % readerCount
+      );
+    }, interval);
+
+    return () => clearInterval(timer);
+  }, [readerCount, interval]);
+
+  if (readerCount === 0) {
+    return (
+      <p className="text-center text-xs text-[var(--widget-muted)]">
+        No active readers. Type !reading to join!
+      </p>
+    );
+  }
+
+  const activeIndex = currentIndex % readerCount;
+  const currentReader = readers[activeIndex];
+
+  return (
+    <div>
+      <div key={currentReader.id} className="reader-fade">
+        <ReaderCard reader={currentReader} />
+      </div>
+
+      <div className="mt-2 text-center text-xs text-[var(--widget-muted)]">
+        {activeIndex + 1} / {readerCount} readers
+      </div>
+    </div>
+  );
+}
