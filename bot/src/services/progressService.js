@@ -171,3 +171,33 @@ export function updateTotal(userId, username, input) {
     reader: updatedReader,
   };
 }
+
+export function formatProgress(reader) {
+  if (!reader.progressType) {
+    return "No reading progress recorded yet.";
+  }
+
+  const isPage = reader.progressType === "page";
+
+  const label = isPage ? "Page" : "Chapter";
+
+  const current = isPage
+    ? reader.currentPage
+    : reader.currentChapter;
+
+  const total = isPage
+    ? reader.totalPages
+    : reader.totalChapters;
+
+  if (current == null) {
+    return "No reading progress recorded yet.";
+  }
+
+  if (total == null) {
+    return `${label} ${current}.`;
+  }
+
+  const percentage = calculateProgress(current, total);
+
+  return `${label} ${current}/${total} (${percentage}%).`;
+}

@@ -5,6 +5,7 @@ import {
   calculateProgress,
   updateProgress,
   updateTotal,
+  formatProgress,
 } from "../src/services/progressService.js";
 
 import {
@@ -451,3 +452,95 @@ test("keeps reading progress separate between viewers", () => {
   assert.equal(getAllReaders().length, 2);
 });
 
+test("formats a reader with no recorded progress", () => {
+  registerTestBook();
+
+  const reader = getReader(USER_ID);
+
+  assert.equal(
+    formatProgress(reader),
+    "No reading progress recorded yet."
+  );
+});
+
+test("formats page progress without a known total", () => {
+  registerTestBook();
+
+  updateProgress(USER_ID, USERNAME, "page", "128");
+
+  const reader = getReader(USER_ID);
+
+  assert.equal(
+    formatProgress(reader),
+    "Page 128."
+  );
+});
+
+test("formats page progress with a known total", () => {
+  registerTestBook();
+
+  updateProgress(USER_ID, USERNAME, "page", "128");
+  updateTotal(USER_ID, USERNAME, "387");
+
+  const reader = getReader(USER_ID);
+
+  assert.equal(
+    formatProgress(reader),
+    "Page 128/387 (33%)."
+  );
+});
+
+test("formats chapter progress without a known total", () => {
+  registerTestBook();
+
+  updateProgress(USER_ID, USERNAME, "chapter", "12");
+
+  const reader = getReader(USER_ID);
+
+  assert.equal(
+    formatProgress(reader),
+    "Chapter 12."
+  );
+});
+
+test("formats chapter progress with a known total", () => {
+  registerTestBook();
+
+  updateProgress(USER_ID, USERNAME, "chapter", "12");
+  updateTotal(USER_ID, USERNAME, "30");
+
+  const reader = getReader(USER_ID);
+
+  assert.equal(
+    formatProgress(reader),
+    "Chapter 12/30 (40%)."
+  );
+});
+
+test("formats zero progress correctly", () => {
+  registerTestBook();
+
+  updateProgress(USER_ID, USERNAME, "page", "0");
+  updateTotal(USER_ID, USERNAME, "300");
+
+  const reader = getReader(USER_ID);
+
+  assert.equal(
+    formatProgress(reader),
+    "Page 0/300 (0%)."
+  );
+});
+
+test("formats completed progress as 100 percent", () => {
+  registerTestBook();
+
+  updateProgress(USER_ID, USERNAME, "page", "387");
+  updateTotal(USER_ID, USERNAME, "387");
+
+  const reader = getReader(USER_ID);
+
+  assert.equal(
+    formatProgress(reader),
+    "Page 387/387 (100%)."
+  );
+});

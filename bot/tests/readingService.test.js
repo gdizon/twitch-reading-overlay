@@ -4,17 +4,49 @@ import assert from "node:assert/strict";
 import {
   registerBook,
   registerManualBook,
+  getReadingProgress,
+  finishBook,
+  removeBook,
+  getReadingCount,
 } from "../src/services/readingService.js";
+
+import {
+  updateProgress,
+  updateTotal,
+} from "../src/services/progressService.js";
 
 import {
   getReader,
   getAllReaders,
   removeReader,
   updateReader,
+  getActiveReaders
 } from "../src/readers/readerStore.js";
 
 const USER_ID = "123456789";
 const USERNAME = "cozyreader";
+
+const COMMAND_USER_ID = "command-user-1";
+const COMMAND_USERNAME = "cozyreader";
+
+const SECOND_COMMAND_USER_ID = "command-user-2";
+const SECOND_COMMAND_USERNAME = "bookishbee";
+
+function registerCommandTestBook() {
+  return registerManualBook(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME,
+    "The Night Circus - Erin Morgenstern"
+  );
+}
+
+function registerSecondCommandTestBook() {
+  return registerManualBook(
+    SECOND_COMMAND_USER_ID,
+    SECOND_COMMAND_USERNAME,
+    "Fourth Wing - Rebecca Yarros"
+  );
+}
 
 beforeEach(() => {
   for (const reader of getAllReaders()) {
@@ -306,3 +338,349 @@ test("allows multiple viewers to register different books", () => {
   );
 });
 
+test("rejects progress retrieval without a registered book", () => {
+  const result = getReadingProgress(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME
+  );
+
+  assert.equal(result.success, false);
+  assert.match(result.message, /register a book first/i);
+});
+
+test("retrieves a registered book without recorded progress", () => {
+  registerCommandTestBook();
+
+  const result = getReadingProgress(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME
+  );
+
+  assert.equal(result.success, true);
+  assert.match(result.message, /The Night Circus/);
+  assert.match(result.message, /Erin Morgenstern/);
+  assert.match(result.message, /No reading progress recorded yet/);
+});
+
+test("retrieves page progress with a percentage", () => {
+  registerCommandTestBook();
+
+  updateProgress(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME,
+    "page",
+    "128"
+  );
+
+  updateTotal(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME,
+    "387"
+  );
+
+  const result = getReadingProgress(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME
+  );
+
+  assert.equal(result.success, true);
+  assert.match(result.message, /Page 128\/387 \(33%\)/);
+  assert.equal(result.reader.currentPage, 128);
+});
+
+test("retrieves chapter progress with a percentage", () => {
+  registerCommandTestBook();
+
+  updateProgress(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME,
+    "chapter",
+    "12"
+  );
+
+  updateTotal(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME,
+    "30"
+  );
+
+  const result = getReadingProgress(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME
+  );
+
+  assert.equal(result.success, true);
+  assert.match(result.message, /Chapter 12\/30 \(40%\)/);
+  assert.equal(result.reader.currentChapter, 12);
+});
+
+test("retrieves the completion message for a finished book", () => {
+  registerCommandTestBook();
+
+  finishBook(COMMAND_USER_ID, COMMAND_USERNAME);
+
+  const result = getReadingProgress(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME
+  );
+
+  assert.equal(result.success, true);
+  assert.match(result.message, /finished reading/i);
+  assert.match(result.message, /The Night Circus/);
+  assert.equal(result.reader.status, "finished");
+});
+
+test("does not modify the reader when retrieving progress", () => {
+  registerCommandTestBook();
+
+  const originalReader = getReader(COMMAND_USER_ID);
+
+  getReadingProgress(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME
+  );
+
+  assert.deepEqual(
+    getReader(COMMAND_USER_ID),
+    originalReader
+  );
+});
+
+test("successfully marks a book as finished", () => {
+  registerCommandTestBook();
+
+  const result = finishBook(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME
+  );
+
+  assert.equal(result.success, true);
+  assert.equal(result.reader.status, "finished");
+  assert.match(result.message, /Congratulations/);
+  assert.match(result.message, /The Night Circus/);
+
+  assert.ok(result.reader.finishedAt);
+
+  assert.ok(
+    !Number.isNaN(Date.parse(result.reader.finishedAt))
+  );
+
+  assert.equal(
+    getReader(COMMAND_USER_ID).status,
+    "finished"
+  );
+});
+
+test("rejects finishing without a registered book", () => {
+  const result = finishBook(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME
+  );
+
+  assert.equal(result.success, false);
+  assert.match(result.message, /don't have a registered book/i);
+  assert.equal(getReader(COMMAND_USER_ID), null);
+});
+
+test("rejects finishing the same book twice", () => {
+  registerCommandTestBook();
+
+  const firstResult = finishBook(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME
+  );
+
+  const originalReader = getReader(COMMAND_USER_ID);
+
+  const secondResult = finishBook(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME
+  );
+
+  assert.equal(firstResult.success, true);
+  assert.equal(secondResult.success, false);
+  assert.match(secondResult.message, /already finished/i);
+
+  assert.deepEqual(
+    getReader(COMMAND_USER_ID),
+    originalReader
+  );
+});
+
+test("allows finishing a book without a known total", () => {
+  registerCommandTestBook();
+
+  updateProgress(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME,
+    "page",
+    "128"
+  );
+
+  const result = finishBook(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME
+  );
+
+  assert.equal(result.success, true);
+  assert.equal(result.reader.status, "finished");
+  assert.equal(result.reader.currentPage, 128);
+  assert.equal(result.reader.totalPages, null);
+});
+
+test("preserves recorded reading progress when finishing", () => {
+  registerCommandTestBook();
+
+  updateProgress(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME,
+    "page",
+    "128"
+  );
+
+  updateTotal(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME,
+    "387"
+  );
+
+  const result = finishBook(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME
+  );
+
+  assert.equal(result.success, true);
+  assert.equal(result.reader.currentPage, 128);
+  assert.equal(result.reader.totalPages, 387);
+  assert.equal(result.reader.progressType, "page");
+  assert.equal(result.reader.status, "finished");
+});
+
+test("successfully removes an active book", () => {
+  registerCommandTestBook();
+
+  const result = removeBook(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME
+  );
+
+  assert.equal(result.success, true);
+  assert.match(result.message, /The Night Circus/);
+  assert.match(result.message, /removed/i);
+
+  assert.equal(getReader(COMMAND_USER_ID), null);
+  assert.equal(getAllReaders().length, 0);
+});
+
+test("rejects removal without a registered book", () => {
+  const result = removeBook(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME
+  );
+
+  assert.equal(result.success, false);
+  assert.match(result.message, /don't have a registered book/i);
+});
+
+test("allows removing a finished book", () => {
+  registerCommandTestBook();
+
+  finishBook(COMMAND_USER_ID, COMMAND_USERNAME);
+
+  const result = removeBook(
+    COMMAND_USER_ID,
+    COMMAND_USERNAME
+  );
+
+  assert.equal(result.success, true);
+  assert.equal(getReader(COMMAND_USER_ID), null);
+});
+
+test("removing a book does not affect another viewer", () => {
+  registerCommandTestBook();
+  registerSecondCommandTestBook();
+
+  const secondReader = getReader(
+    SECOND_COMMAND_USER_ID
+  );
+
+  removeBook(COMMAND_USER_ID, COMMAND_USERNAME);
+
+  assert.equal(getReader(COMMAND_USER_ID), null);
+
+  assert.deepEqual(
+    getReader(SECOND_COMMAND_USER_ID),
+    secondReader
+  );
+
+  assert.equal(getAllReaders().length, 1);
+});
+
+test("returns zero when nobody is reading", () => {
+  const result = getReadingCount();
+
+  assert.equal(result.success, true);
+  assert.equal(result.count, 0);
+  assert.match(result.message, /Nobody is currently reading/i);
+});
+
+test("returns the singular message for one active reader", () => {
+  registerCommandTestBook();
+
+  const result = getReadingCount();
+
+  assert.equal(result.success, true);
+  assert.equal(result.count, 1);
+
+  assert.match(
+    result.message,
+    /There is currently 1 reader reading/
+  );
+});
+
+test("returns the plural message for multiple active readers", () => {
+  registerCommandTestBook();
+  registerSecondCommandTestBook();
+
+  const result = getReadingCount();
+
+  assert.equal(result.success, true);
+  assert.equal(result.count, 2);
+
+  assert.match(
+    result.message,
+    /There are currently 2 readers reading/
+  );
+});
+
+test("excludes finished books from the active reader count", () => {
+  registerCommandTestBook();
+  registerSecondCommandTestBook();
+
+  finishBook(COMMAND_USER_ID, COMMAND_USERNAME);
+
+  const result = getReadingCount();
+
+  assert.equal(result.success, true);
+  assert.equal(result.count, 1);
+  assert.equal(getAllReaders().length, 2);
+  assert.equal(getActiveReaders().length, 1);
+});
+
+test("updates the active reader count after removing a book", () => {
+  registerCommandTestBook();
+  registerSecondCommandTestBook();
+
+  assert.equal(getReadingCount().count, 2);
+
+  removeBook(COMMAND_USER_ID, COMMAND_USERNAME);
+
+  assert.equal(getReadingCount().count, 1);
+
+  removeBook(
+    SECOND_COMMAND_USER_ID,
+    SECOND_COMMAND_USERNAME
+  );
+
+  assert.equal(getReadingCount().count, 0);
+});

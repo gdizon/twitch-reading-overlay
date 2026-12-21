@@ -2,6 +2,10 @@ import express from "express";
 import {
   registerBook,
   registerManualBook,
+  getReadingProgress,
+  finishBook,
+  removeBook,
+  getReadingCount,
 } from "../services/readingService.js";
 import {
   updateProgress,
@@ -11,7 +15,7 @@ import { authenticateMixItUp } from "../middleware/authenticateMixItUp.js";
 
 const router = express.Router();
 
-function handleProgressRequest(handler) {
+function handleReadingRequest(handler) {
   return (req, res) => {
     const userId = req.get("X-Twitch-User-Id");
     const username = req.get("X-Twitch-Username");
@@ -156,7 +160,7 @@ router.post(
   "/page",
   authenticateMixItUp,
   express.text({ type: "*/*", limit: "4kb" }),
-  handleProgressRequest((userId, username, args) =>
+  handleReadingRequest((userId, username, args) =>
     updateProgress(userId, username, "page", args)
   )
 );
@@ -165,7 +169,7 @@ router.post(
   "/chapter",
   authenticateMixItUp,
   express.text({ type: "*/*", limit: "4kb" }),
-  handleProgressRequest((userId, username, args) =>
+  handleReadingRequest((userId, username, args) =>
     updateProgress(userId, username, "chapter", args)
   )
 );
@@ -174,7 +178,35 @@ router.post(
   "/total",
   authenticateMixItUp,
   express.text({ type: "*/*", limit: "4kb" }),
-  handleProgressRequest(updateTotal)
+  handleReadingRequest(updateTotal)
+);
+
+router.post(
+  "/progress",
+  authenticateMixItUp,
+  express.text({ type: "*/*", limit: "4kb" }),
+  handleReadingRequest(getReadingProgress)
+);
+
+router.post(
+  "/finished",
+  authenticateMixItUp,
+  express.text({ type: "*/*", limit: "4kb" }),
+  handleReadingRequest(finishBook)
+);
+
+router.post(
+  "/removebook",
+  authenticateMixItUp,
+  express.text({ type: "*/*", limit: "4kb" }),
+  handleReadingRequest(removeBook)
+);
+
+router.post(
+  "/readers",
+  authenticateMixItUp,
+  express.text({ type: "*/*", limit: "4kb" }),
+  handleReadingRequest(getReadingCount)
 );
 
 export default router;
