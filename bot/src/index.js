@@ -1,5 +1,9 @@
 import dotenv from "dotenv";
 
+import { createServer } from "node:http";
+
+import { createSocketServer } from "./realtime/socketServer.js";
+
 import { createApp } from "./app.js";
 
 import { getValidAccessToken } from "./twitch/tokenManager.js";
@@ -10,6 +14,11 @@ import { getTwitchIdentity } from "./twitch/twitchApi.js";
 dotenv.config();
 
 const app = createApp();
+
+const httpServer = createServer(app);
+
+const io = createSocketServer(httpServer);
+
 const PORT = process.env.PORT || 3001;
 
 async function initializeTwitch() {
@@ -44,8 +53,9 @@ async function checkTwitchAuthentication() {
   }
 }
 
-app.listen(PORT, "127.0.0.1", async () => {
+httpServer.listen(PORT, "127.0.0.1", async () => {
   console.log(`Backend running at http://localhost:${PORT}`);
+  console.log("Socket.IO server is ready");
 
   await initializeTwitch();
 

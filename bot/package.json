@@ -7,12 +7,16 @@
   "dependencies": {
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "socket.io": "^4.8.4",
     "ws": "^8.23.4"
   },
   "type": "module",
   "scripts": {
-  "dev": "node --watch src/index.js",
-  "start": "node src/index.js",
-  "test": "node --test"
-}
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
 }
