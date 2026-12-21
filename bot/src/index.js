@@ -4,6 +4,7 @@ import twitchAuthRouter from "./twitch/auth.js";
 import { getValidAccessToken } from "./twitch/tokenManager.js";
 import { getTwitchIdentity } from "./twitch/twitchApi.js";
 import mixItUpRouter from "./routes/mixItUp.js";
+import { getAllReaders } from "./readers/readerStore.js";
 //import { connectEventSub } from "./twitch/eventSub.js";
 
 dotenv.config();
@@ -29,6 +30,22 @@ app.get("/", (req, res) => {
     message: "Twitch Reading Tracker API is running",
   });
 });
+
+app.get("/api/readers", (req, res) => {
+  res.json({
+    readers: getAllReaders(),
+  });
+});
+
+// app.get("/api/readers", (req, res) => {
+//   const readers = getAllReaders();
+
+//   console.log("[Debug] API readers:", readers);
+
+//   res.json({
+//     readers,
+//   });
+// });
 
 app.get("/health", (req, res) => {
   res.json({

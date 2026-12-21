@@ -1,4 +1,9 @@
 import express from "express";
+import {
+  registerBook,
+  registerManualBook,
+} from "../services/readingService.js";
+import { authenticateMixItUp } from "../middleware/authenticateMixItUp.js";
 
 const router = express.Router();
 
@@ -26,5 +31,91 @@ router.post("/test", express.text({
     message: `@${username}, Mix It Up is connected!`,
   });
 });
+
+router.post(
+  "/reading",
+  authenticateMixItUp,
+  express.text({
+    type: "*/*",
+    limit: "4kb",
+  }),
+  async (req, res) => {
+    const userId = req.get("X-Twitch-User-Id");
+    const username = req.get("X-Twitch-Username");
+    const args = req.body ?? "";
+
+    if (!userId || !username) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing Twitch user information.",
+      });
+    }
+
+    try {
+      const result = await registerBook(
+        userId,
+        username,
+        args
+      );
+
+      console.log("[Reading]", result);
+
+      return res.json(result);
+    } catch (error) {
+      console.error(
+        "[Reading] Registration failed:",
+        error.message
+      );
+
+      return res.status(503).json({
+        success: false,
+        message: `@${username}, the book service is currently unavailable. Please try again later.`,
+      });
+    }
+  }
+);
+
+router.post(
+  "/readingmanual",
+  authenticateMixItUp,
+  express.text({
+    type: "*/*",
+    limit: "4kb",
+  }),
+  (req, res) => {
+    const userId = req.get("X-Twitch-User-Id");
+    const username = req.get("X-Twitch-Username");
+    const args = req.body ?? "";
+
+    if (!userId || !username) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing Twitch user information.",
+      });
+    }
+
+    try {
+      const result = registerManualBook(
+        userId,
+        username,
+        args
+      );
+
+      console.log("[Manual Reading]", result);
+
+      return res.json(result);
+    } catch (error) {
+      console.error(
+        "[Manual Reading] Registration failed:",
+        error.message
+      );
+
+      return res.status(500).json({
+        success: false,
+        message: `@${username}, something went wrong. Please try again.`,
+      });
+    }
+  }
+);
 
 export default router;
