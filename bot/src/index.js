@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import twitchAuthRouter from "./twitch/auth.js";
 import { getValidAccessToken } from "./twitch/tokenManager.js";
 import { getTwitchIdentity } from "./twitch/twitchApi.js";
+import { connectEventSub } from "./twitch/eventSub.js";
 
 dotenv.config();
 
@@ -38,6 +39,9 @@ async function initializeTwitch() {
     console.log("Broadcaster ID:", identity.broadcasterId);
 
     console.log("Twitch identity successfully retrieved");
+
+    // Connect to Twitch EventSub
+    connectEventSub(identity);
   } catch (error) {
     console.error(
       "Twitch initialization failed:",
