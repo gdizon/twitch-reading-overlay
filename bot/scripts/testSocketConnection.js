@@ -27,6 +27,16 @@ socket.on(SOCKET_EVENTS.READERS_SNAPSHOT, (data) => {
   );
 });
 
+socket.on(SOCKET_EVENTS.READERS_UPDATED, (data) => {
+  console.log("\nReceived real-time reader update:");
+
+  console.log(JSON.stringify(data, null, 2));
+
+  console.log(
+    `Active readers: ${data.readers.length}`
+  );
+});
+
 socket.on("connect_error", (error) => {
   console.error("Connection failed:", error.message);
 

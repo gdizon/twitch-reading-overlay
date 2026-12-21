@@ -4,6 +4,8 @@ import { getActiveReaders } from "../readers/readerStore.js";
 
 import { SOCKET_EVENTS } from "./socketEvents.js";
 
+import { registerReaderBroadcaster } from "./readerBroadcaster.js";
+
 const DEFAULT_ORIGINS = [
   "http://localhost:3000",
   "http://127.0.0.1:3000",
@@ -61,6 +63,13 @@ export function createSocketServer(httpServer) {
         reason
       );
     });
+  });
+
+  const unregisterReaderBroadcaster =
+  registerReaderBroadcaster(io);
+
+  httpServer.once("close", () => {
+    unregisterReaderBroadcaster();
   });
 
   return io;

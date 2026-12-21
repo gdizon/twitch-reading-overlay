@@ -1,3 +1,5 @@
+import { notifyReadersChanged } from "./readerEvents.js";
+
 const readers = new Map();
 
 export function createReader(userId, username, book) {
@@ -28,6 +30,8 @@ export function createReader(userId, username, book) {
   };
 
   readers.set(userId, reader);
+
+  notifyReadersChanged();
 
   return { ...reader };
 }
@@ -71,11 +75,19 @@ export function updateReader(userId, updates) {
 
   readers.set(userId, updatedReader);
 
+  notifyReadersChanged();
+
   return { ...updatedReader };
 }
 
 export function removeReader(userId) {
-  return readers.delete(userId);
+  const removed = readers.delete(userId);
+
+  if (removed) {
+    notifyReadersChanged();
+  }
+
+  return removed;
 }
 
 export function finishReader(userId) {
