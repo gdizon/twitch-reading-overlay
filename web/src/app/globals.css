@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
   :root {
-  --widget-bg: #f7e4e8;
-  --widget-heading: #814b5d;
-  --widget-title: #623a48;
-  --widget-muted: #a76c80;
-  --widget-progress: #ce8fa4;
-  --widget-cover: #efd0da;
-  --widget-track: #e6c1cd;
+  --widget-bg: #d9cff1;
+  --widget-heading: #4d4266;
+  --widget-title: #2a1952;
+  --widget-muted: #716a80;
+  --widget-progress: #a094bd;
+  --widget-cover: #ccc3e2;
+  --widget-track: #beb2dd;
   --widget-card: #fff0f3;
 }
 

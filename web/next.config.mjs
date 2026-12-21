@@ -1,7 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   /* config options here */
-  reactCompiler: false,
+  reactCompiler: true,
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {
