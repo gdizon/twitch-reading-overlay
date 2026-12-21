@@ -3,9 +3,43 @@ import {
   registerBook,
   registerManualBook,
 } from "../services/readingService.js";
+import {
+  updateProgress,
+  updateTotal,
+} from "../services/progressService.js";
 import { authenticateMixItUp } from "../middleware/authenticateMixItUp.js";
 
 const router = express.Router();
+
+function handleProgressRequest(handler) {
+  return (req, res) => {
+    const userId = req.get("X-Twitch-User-Id");
+    const username = req.get("X-Twitch-Username");
+    const args = req.body ?? "";
+
+    if (!userId || !username) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing Twitch user information.",
+      });
+    }
+
+    try {
+      const result = handler(userId, username, args);
+
+      console.log("[Progress]", result);
+
+      return res.json(result);
+    } catch (error) {
+      console.error("[Progress] Update failed:", error.message);
+
+      return res.status(500).json({
+        success: false,
+        message: `@${username}, something went wrong. Please try again.`,
+      });
+    }
+  };
+}
 
 router.post("/test", express.text({
   type: "*/*",
@@ -116,6 +150,31 @@ router.post(
       });
     }
   }
+);
+
+router.post(
+  "/page",
+  authenticateMixItUp,
+  express.text({ type: "*/*", limit: "4kb" }),
+  handleProgressRequest((userId, username, args) =>
+    updateProgress(userId, username, "page", args)
+  )
+);
+
+router.post(
+  "/chapter",
+  authenticateMixItUp,
+  express.text({ type: "*/*", limit: "4kb" }),
+  handleProgressRequest((userId, username, args) =>
+    updateProgress(userId, username, "chapter", args)
+  )
+);
+
+router.post(
+  "/total",
+  authenticateMixItUp,
+  express.text({ type: "*/*", limit: "4kb" }),
+  handleProgressRequest(updateTotal)
 );
 
 export default router;
