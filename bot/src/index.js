@@ -2,6 +2,7 @@ import express from "express";
 import dotenv from "dotenv";
 import twitchAuthRouter from "./twitch/auth.js";
 import { getValidAccessToken } from "./twitch/tokenManager.js";
+import { getTwitchIdentity } from "./twitch/twitchApi.js";
 
 dotenv.config();
 
@@ -10,7 +11,6 @@ const PORT = process.env.PORT || 3001;
 
 app.use(express.json());
 
-// Twitch authentication routes
 app.use("/auth/twitch", twitchAuthRouter);
 
 app.get("/", (req, res) => {
@@ -25,20 +25,33 @@ app.get("/health", (req, res) => {
   });
 });
 
-app.listen(PORT, "127.0.0.1", () => {
-  console.log(
-    `Backend running at http://localhost:${PORT}`
-  );
-});
-
 async function initializeTwitch() {
   try {
-    await getValidAccessToken();
+    const identity = await getTwitchIdentity();
 
     console.log("Twitch authentication is ready");
+
+    console.log("Authenticated user:", identity.username);
+    console.log("User ID:", identity.userId);
+
+    console.log("Broadcaster:", identity.broadcasterUsername);
+    console.log("Broadcaster ID:", identity.broadcasterId);
+
+    console.log("Twitch identity successfully retrieved");
   } catch (error) {
     console.error(
       "Twitch initialization failed:",
+      error.message
+    );
+  }
+}
+
+async function checkTwitchAuthentication() {
+  try {
+    await getValidAccessToken();
+  } catch (error) {
+    console.error(
+      "Twitch authentication check failed:",
       error.message
     );
   }
@@ -51,5 +64,8 @@ app.listen(PORT, "127.0.0.1", async () => {
 
   await initializeTwitch();
 
-  setInterval(initializeTwitch, 60 * 60 * 1000);
+  setInterval(
+    checkTwitchAuthentication,
+    60 * 60 * 1000
+  );
 });
