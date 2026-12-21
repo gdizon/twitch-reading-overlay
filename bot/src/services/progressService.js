@@ -3,6 +3,11 @@ import {
   updateReader,
 } from "../readers/readerStore.js";
 
+import {
+  errorMessages,
+  successMessages,
+} from "../utils/chatMessages.js";
+
 function parseWholeNumber(input, minimum = 0) {
   const cleanInput = input.trim();
 
@@ -30,14 +35,14 @@ export function updateProgress(
   if (!reader || reader.status !== "reading") {
     return {
       success: false,
-      message: `@${username}, register a book first using !reading or !readingmanual.`,
+      message: errorMessages.noBook(username),
     };
   }
 
   if (!["page", "chapter"].includes(progressType)) {
     return {
       success: false,
-      message: `@${username}, invalid progress type.`,
+      message: errorMessages.invalidProgressType(username),
     };
   }
 
@@ -46,26 +51,31 @@ export function updateProgress(
   if (current === null) {
     return {
       success: false,
-      message: `@${username}, usage: !${progressType} <number>. Please enter a non-negative whole number.`,
+      message: errorMessages.invalidProgress(
+        username,
+        progressType
+      ),
     };
   }
 
-  const currentField =
-    progressType === "page"
-      ? "currentPage"
-      : "currentChapter";
+  const currentField = progressType === "page"
+    ? "currentPage"
+    : "currentChapter";
 
-  const totalField =
-    progressType === "page"
-      ? "totalPages"
-      : "totalChapters";
+  const totalField = progressType === "page"
+    ? "totalPages"
+    : "totalChapters";
 
   const total = reader[totalField];
 
   if (total != null && current > total) {
     return {
       success: false,
-      message: `@${username}, your current ${progressType} cannot exceed ${total}.`,
+      message: errorMessages.progressExceedsTotal(
+        username,
+        progressType,
+        total
+      ),
     };
   }
 
@@ -76,17 +86,21 @@ export function updateProgress(
 
   const percentage = calculateProgress(current, total);
 
-  const progressText =
-    total != null
-      ? `${current}/${total} (${percentage}%)`
-      : `${current}`;
+  const progressText = total != null
+    ? `${current}/${total} (${percentage}%)`
+    : `${current}`;
 
-  const progressLabel =
-    progressType === "page" ? "Page" : "Chapter";
+  const progressLabel = progressType === "page"
+    ? "Page"
+    : "Chapter";
 
   return {
     success: true,
-    message: `@${username}, reading progress updated! ${progressLabel} ${progressText} of ${updatedReader.bookTitle}. 📚`,
+    message: successMessages.progressUpdated(
+      username,
+      updatedReader,
+      `${progressLabel} ${progressText}`
+    ),
     reader: updatedReader,
   };
 }
@@ -113,14 +127,14 @@ export function updateTotal(userId, username, input) {
   if (!reader || reader.status !== "reading") {
     return {
       success: false,
-      message: `@${username}, register a book first using !reading or !readingmanual.`,
+      message: errorMessages.noBook(username),
     };
   }
 
   if (!reader.progressType) {
     return {
       success: false,
-      message: `@${username}, use !page or !chapter first to choose your progress type.`,
+      message: errorMessages.missingProgressType(username),
     };
   }
 
@@ -129,28 +143,30 @@ export function updateTotal(userId, username, input) {
   if (total === null) {
     return {
       success: false,
-      message: `@${username}, usage: !total <number>. Please enter a positive whole number.`,
+      message: errorMessages.invalidTotal(username),
     };
   }
 
   const progressType = reader.progressType;
 
-  const currentField =
-    progressType === "page"
-      ? "currentPage"
-      : "currentChapter";
+  const currentField = progressType === "page"
+    ? "currentPage"
+    : "currentChapter";
 
-  const totalField =
-    progressType === "page"
-      ? "totalPages"
-      : "totalChapters";
+  const totalField = progressType === "page"
+    ? "totalPages"
+    : "totalChapters";
 
   const current = reader[currentField];
 
   if (current != null && total < current) {
     return {
       success: false,
-      message: `@${username}, the total cannot be less than your current ${progressType} (${current}).`,
+      message: errorMessages.totalBelowProgress(
+        username,
+        progressType,
+        current
+      ),
     };
   }
 
@@ -160,14 +176,14 @@ export function updateTotal(userId, username, input) {
 
   const percentage = calculateProgress(current, total);
 
-  const percentageText =
-    percentage !== null
-      ? ` You're ${percentage}% through your book!`
-      : "";
-
   return {
     success: true,
-    message: `@${username}, total ${progressType}s set to ${total}.${percentageText} 📚`,
+    message: successMessages.totalUpdated(
+      username,
+      progressType,
+      total,
+      percentage
+    ),
     reader: updatedReader,
   };
 }

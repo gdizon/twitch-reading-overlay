@@ -1,4 +1,5 @@
 import express from "express";
+
 import {
   registerBook,
   registerManualBook,
@@ -7,11 +8,25 @@ import {
   removeBook,
   getReadingCount,
 } from "../services/readingService.js";
+
 import {
   updateProgress,
   updateTotal,
 } from "../services/progressService.js";
+
+import {
+  errorMessages,
+  limitChatMessage,
+} from "../utils/chatMessages.js";
+
 import { authenticateMixItUp } from "../middleware/authenticateMixItUp.js";
+
+function sendChatResponse(res, result, statusCode = 200) {
+  return res.status(statusCode).json({
+    ...result,
+    message: limitChatMessage(result.message),
+  });
+}
 
 const router = express.Router();
 
@@ -33,14 +48,18 @@ function handleReadingRequest(handler) {
 
       console.log("[Progress]", result);
 
-      return res.json(result);
+      return sendChatResponse(res, result);
     } catch (error) {
       console.error("[Progress] Update failed:", error.message);
 
-      return res.status(500).json({
-        success: false,
-        message: `@${username}, something went wrong. Please try again.`,
-      });
+      return sendChatResponse(
+        res,
+          {
+            success: false,
+            message: errorMessages.unexpectedError(username),
+          },
+        500
+);
     }
   };
 }
@@ -98,17 +117,20 @@ router.post(
 
       console.log("[Reading]", result);
 
-      return res.json(result);
+      return sendChatResponse(res, result);
     } catch (error) {
       console.error(
         "[Reading] Registration failed:",
         error.message
       );
 
-      return res.status(503).json({
-        success: false,
-        message: `@${username}, the book service is currently unavailable. Please try again later.`,
-      });
+      return sendChatResponse(
+        res,
+          {
+            success: false,
+            message: errorMessages.bookServiceUnavailable(username),
+          },
+        503);
     }
   }
 );
@@ -141,17 +163,20 @@ router.post(
 
       console.log("[Manual Reading]", result);
 
-      return res.json(result);
+      return sendChatResponse(res, result);
     } catch (error) {
       console.error(
         "[Manual Reading] Registration failed:",
         error.message
       );
 
-      return res.status(500).json({
-        success: false,
-        message: `@${username}, something went wrong. Please try again.`,
-      });
+      return sendChatResponse(
+        res,
+          {
+            success: false,
+            message: errorMessages.unexpectedError(username),
+          },
+        500);
     }
   }
 );
