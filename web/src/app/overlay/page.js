@@ -1,35 +1,37 @@
+
+"use client";
+
 import ReaderCarousel from "../components/ReaderCarousel";
-import { mockReaders } from "../data/mockReaders";
-import { searchBook } from "../lib/openLibrary";
+import OverlayStatus from "../components/OverlayStatus";
+import { useReaders } from "../../hooks/useReaders";
 
-export default async function OverlayPage() {
-  const readers = [];
-
-  for (const reader of mockReaders) {
-    const book = await searchBook(
-      reader.bookTitle,
-      reader.author
-    );
-
-    readers.push({
-      ...reader,
-      coverUrl: book?.coverUrl || null,
-      author: book?.author || reader.author,
-    });
-  }
+export default function OverlayPage() {
+  const {
+    readers,
+    hasReceivedSnapshot,
+    isConnected,
+  } = useReaders();
 
   return (
-    <main className="w-[320px] overflow-hidden rounded-xl bg-[var(--widget-bg)] p-3">
-      <header className="mb-3 text-center">
-        <h1 className="font-serif text-sm font-semibold text-[var(--widget-heading)]">
-          ✧ What Chat Is Reading ✧
-        </h1>
-      </header>
+    <main className="w-[320px] overflow-hidden rounded-2xl bg-[var(--widget-bg)] p-3">
+      <h1 className="mb-2 text-center text-sm font-semibold text-[var(--widget-heading)]">
+        ✧ What Chat Is Reading ✧
+      </h1>
 
-      <ReaderCarousel
-        readers={readers}
-        interval={5000}
-      />
+      {!isConnected || !hasReceivedSnapshot ? (
+        <OverlayStatus
+          icon="📖"
+          message="Connecting to reading tracker..."
+        />
+      ) : readers.length === 0 ? (
+        <OverlayStatus
+          icon="📚"
+          message="Nobody is reading yet!"
+          description="Use !reading to join."
+        />
+      ) : (
+        <ReaderCarousel readers={readers} />
+      )}
     </main>
   );
 }

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import ReaderCard from "./ReaderCard";
 
 export default function ReaderCarousel({
-  readers,
+  readers = [],
   interval = 5000,
 }) {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -24,11 +24,7 @@ export default function ReaderCarousel({
   }, [readerCount, interval]);
 
   if (readerCount === 0) {
-    return (
-      <p className="text-center text-xs text-[var(--widget-muted)]">
-        No active readers. Type !reading to join!
-      </p>
-    );
+    return null;
   }
 
   const activeIndex = currentIndex % readerCount;
@@ -40,8 +36,13 @@ export default function ReaderCarousel({
         <ReaderCard reader={currentReader} />
       </div>
 
-      <div className="mt-2 text-center text-xs text-[var(--widget-muted)]">
+      {/* <div className="mt-2 text-center text-xs text-[var(--widget-muted)]">
         {activeIndex + 1} / {readerCount} readers
+      </div> */}
+
+      <div className="mt-2 text-center text-xs text-[var(--widget-muted)]">
+        {activeIndex + 1} / {readerCount}{" "}
+        {readerCount === 1 ? "reader" : "readers"}
       </div>
     </div>
   );

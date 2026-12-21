@@ -1,38 +1,25 @@
-"use client";
 
-import { useState } from "react";
+import BookCover from "./BookCover";
 import ProgressBar from "./ProgressBar";
 
+import {
+  getReaderProgress,
+  formatReaderProgress,
+} from "../lib/readingProgress";
+
 export default function ReaderCard({ reader }) {
-  const [imageError, setImageError] = useState(false);
+  const progress = getReaderProgress(reader);
 
-  const isPage = reader.progressType === "page";
-
-  const current = isPage
-    ? reader.currentPage
-    : reader.currentChapter;
-
-  const total = isPage
-    ? reader.totalPages
-    : reader.totalChapters;
-
-  const progressLabel = isPage ? "Page" : "Chapter";
+  const progressText = formatReaderProgress(progress);
 
   return (
     <div className="flex items-center gap-3">
       {/* Book cover */}
-      <div className="flex h-20 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[var(--widget-cover)]">
-        {reader.coverUrl && !imageError ? (
-          <img
-            src={reader.coverUrl}
-            alt={`Cover of ${reader.bookTitle}`}
-            className="h-full w-full object-contain"
-            onError={() => setImageError(true)}
-          />
-        ) : (
-          <span className="text-xl">📖</span>
-        )}
-      </div>
+      <BookCover
+        key={reader.coverUrl || "no-cover"}
+        coverUrl={reader.coverUrl}
+        bookTitle={reader.bookTitle}
+      />
 
       {/* Reading information */}
       <div className="min-w-0 flex-1">
@@ -46,16 +33,22 @@ export default function ReaderCard({ reader }) {
 
         {reader.author && (
           <p className="truncate text-[10px] text-[var(--widget-muted)]">
-            by {reader.author}
+            {reader.author}
           </p>
         )}
 
-        <p className="mt-1 text-xs text-[var(--widget-muted)]">
-          {progressLabel} {current ?? "—"}
-          {total ? ` of ${total}` : ""}
+        <p className="text-xs text-[var(--widget-heading)]">
+          {progressText}
         </p>
 
-        <ProgressBar current={current} total={total} />
+        {progress &&
+          progress.current != null &&
+          progress.total != null && (
+            <ProgressBar
+              current={progress.current}
+              total={progress.total}
+            />
+          )}
       </div>
     </div>
   );
