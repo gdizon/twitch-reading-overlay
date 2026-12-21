@@ -3,15 +3,25 @@ import dotenv from "dotenv";
 import twitchAuthRouter from "./twitch/auth.js";
 import { getValidAccessToken } from "./twitch/tokenManager.js";
 import { getTwitchIdentity } from "./twitch/twitchApi.js";
-import { connectEventSub } from "./twitch/eventSub.js";
+import mixItUpRouter from "./routes/mixItUp.js";
+//import { connectEventSub } from "./twitch/eventSub.js";
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-app.use(express.json());
+//app.use(express.json());
 
+app.use((req, res, next) => {
+  if (req.path.startsWith("/api/mixitup/")) {
+    return next();
+  }
+
+  express.json()(req, res, next);
+});
+
+app.use("/api/mixitup", mixItUpRouter);
 app.use("/auth/twitch", twitchAuthRouter);
 
 app.get("/", (req, res) => {
@@ -41,7 +51,7 @@ async function initializeTwitch() {
     console.log("Twitch identity successfully retrieved");
 
     // Connect to Twitch EventSub
-    connectEventSub(identity);
+    // connectEventSub(identity);
   } catch (error) {
     console.error(
       "Twitch initialization failed:",
